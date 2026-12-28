@@ -5,75 +5,77 @@
 <title>NeuroQuest – Cesta mysľou</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10172b;color:#f5f0df;font-family:system-ui,Arial}
-#game{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
-canvas{display:block;max-width:100%;max-height:100%;object-fit:contain}
-#hud{position:fixed;inset:12px 12px auto;display:flex;justify-content:space-between;gap:8px;pointer-events:none;z-index:5}
-.pill{background:#121d34dc;border:1px solid #6be0c2;border-radius:14px;padding:8px 12px;font-size:13px;box-shadow:0 4px 18px #0005}
-#hint{position:fixed;top:58px;left:50%;transform:translateX(-50%);background:#121d34e8;border:1px solid #f4c96b;border-radius:12px;padding:8px 14px;font-size:13px;text-align:center;z-index:5;max-width:90vw}
-#controls{position:fixed;bottom:18px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:end;z-index:6;pointer-events:none}
-.pad,.actions{display:flex;gap:12px;pointer-events:auto}
-.ctrl{width:58px;height:58px;border-radius:18px;border:1px solid #8ce8d1;background:#172746dd;color:white;font-size:25px;font-weight:800;touch-action:none;box-shadow:0 5px 0 #091224}
+#game{width:100%;height:100%;display:flex;align-items:center;justify-content:center}canvas{display:block;max-width:100%;max-height:100%;object-fit:contain}
+#hud{position:fixed;inset:10px 10px auto;display:flex;justify-content:space-between;gap:7px;pointer-events:none;z-index:5;flex-wrap:wrap}
+.pill{background:#121d34e8;border:1px solid #6be0c2;border-radius:13px;padding:7px 10px;font-size:12px;box-shadow:0 4px 18px #0005}
+#hint{position:fixed;top:58px;left:50%;transform:translateX(-50%);background:#121d34ee;border:1px solid #f4c96b;border-radius:12px;padding:8px 13px;font-size:13px;text-align:center;z-index:5;max-width:92vw}
+#controls{position:fixed;bottom:15px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:end;z-index:6;pointer-events:none}
+.pad,.actions{display:flex;gap:10px;pointer-events:auto}.ctrl{width:56px;height:56px;border-radius:17px;border:1px solid #8ce8d1;background:#172746e8;color:white;font-size:24px;font-weight:800;touch-action:none;box-shadow:0 5px 0 #091224}
 .ctrl:active{transform:translateY(3px);box-shadow:0 2px 0 #091224;background:#28536a}
-#dialog{display:none;position:fixed;left:50%;bottom:96px;transform:translateX(-50%);width:min(560px,92vw);background:#17243c;border:2px solid #f4c96b;border-radius:18px;padding:16px 18px;z-index:8;box-shadow:0 12px 35px #0009}
-#dialog strong{color:#f4c96b}#dialog p{margin:8px 0 0;line-height:1.45}
-#dialog button{float:right;background:#6be0c2;border:0;border-radius:10px;padding:7px 14px;font-weight:800;color:#102039}
-@media(min-width:850px){#controls{opacity:.55}.ctrl{width:52px;height:52px}}
+#dialog,#quiz{display:none;position:fixed;left:50%;bottom:88px;transform:translateX(-50%);width:min(560px,93vw);background:#17243c;border:2px solid #f4c96b;border-radius:18px;padding:15px 17px;z-index:9;box-shadow:0 12px 35px #000b}
+#dialog strong,#quiz strong{color:#f4c96b}#dialog p{margin:8px 0 0;line-height:1.45}
+#dialog button,#quiz button{background:#6be0c2;border:0;border-radius:10px;padding:8px 13px;font-weight:800;color:#102039}
+#dialog button{float:right}
+#answers{display:grid;grid-template-columns:1fr;gap:7px;margin:12px 0}
+.answer{background:#263b59!important;color:#fff!important;border:1px solid #6be0c2!important;text-align:left}
+#feedback{font-size:13px;line-height:1.4;min-height:18px;margin:8px 0}
+@media(min-width:850px){#controls{opacity:.55}.ctrl{width:50px;height:50px}}
+@media(max-height:430px){.ctrl{width:45px;height:45px}#dialog,#quiz{bottom:65px;padding:10px 13px}#hint{top:48px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
 </head>
 <body>
 <div id="game"></div>
-<div id="hud"><div class="pill">🧠 NEUROQUEST · NEURÓNOVÉ ÚDOLIE</div><div class="pill" id="score">⚡ 0 / 8 &nbsp; · &nbsp; ⭐ 0 XP</div></div>
+<div id="hud"><div class="pill">🧠 NEUROQUEST · NEURÓNOVÉ ÚDOLIE</div><div class="pill" id="score">⚡ 0 / 8 · ⭐ 0 XP · 🗝️ 0/1</div></div>
 <div id="hint">A/D alebo ←/→ pohyb · MEDZERNÍK skok · E rozhovor</div>
 <div id="controls"><div class="pad"><button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button></div><div class="actions"><button class="ctrl" id="talk">E</button><button class="ctrl" id="jump">⬆</button></div></div>
 <div id="dialog"><button id="close">Pokračovať</button><strong id="speaker">MOZGOŇ</strong><p id="words"></p></div>
+<div id="quiz"><strong>🧠 MOZGOVÁ KONTROLA</strong><p id="question"></p><div id="answers"></div><div id="feedback"></div><button id="quizClose" style="display:none">Pokračovať</button></div>
 <script>
-const W=960,H=540;
-let gameScene;
+const W=960,H=540;let gameScene;
 class Adventure extends Phaser.Scene{
- constructor(){super('adventure');this.score=0;this.xp=0;this.collected=new Set();this.dialogOpen=false}
+ constructor(){super('adventure');this.score=0;this.xp=0;this.keyCount=0;this.dialogOpen=false;this.quizOpen=false;this.quizPassed=false;this.finished=false}
  create(){
-  gameScene=this;
+  gameScene=this;this.physics.world.setBounds(0,0,3200,H);this.physics.world.gravity.y=900;
   const bg=this.add.graphics();bg.fillGradientStyle(14,28,54,255,30,62,85,255);bg.fillRect(0,0,3200,H);
-  for(let i=0;i<34;i++){let x=i*100+Phaser.Math.Between(-20,40),y=Phaser.Math.Between(55,280);this.add.circle(x,y,Phaser.Math.Between(2,5),0x8be8d2,.22)}
-  // distant organic hills
+  for(let i=0;i<38;i++){this.add.circle(i*91+Phaser.Math.Between(-15,35),Phaser.Math.Between(55,280),Phaser.Math.Between(2,5),0x8be8d2,.22)}
   const hills=this.add.graphics();hills.fillStyle(0x203e58,1);hills.fillEllipse(450,440,900,240);hills.fillEllipse(1300,430,1100,260);hills.fillEllipse(2400,445,1200,250);
-  this.physics.world.setBounds(0,0,3100,H);
-  this.platforms=this.physics.add.staticGroup();
-  const ground=this.add.rectangle(1550,520,3100,70,0x243b4c);this.physics.add.existing(ground,true);this.platforms.add(ground);
-  this.makePlatform(340,405,190,22);this.makePlatform(650,335,170,22);this.makePlatform(940,420,190,22);this.makePlatform(1210,350,180,22);this.makePlatform(1510,290,180,22);this.makePlatform(1830,390,210,22);this.makePlatform(2160,320,180,22);this.makePlatform(2490,410,210,22);this.makePlatform(2790,340,170,22);
-  this.player=this.physics.add.sprite(90,420,'hero');this.player.setDepth(4);this.player.setCollideWorldBounds(true);this.player.setBounce(0.05);this.player.body.setSize(34,48).setOffset(7,8);
-  this.physics.add.collider(this.player,this.platforms);
-  this.cursors=this.input.keyboard.createCursorKeys();this.keys=this.input.keyboard.addKeys('A,D,E,SPACE');
-  this.physics.world.gravity.y=900;
-  this.cameras.main.setBounds(0,0,3100,H);this.cameras.main.startFollow(this.player,true,.08,.08);
-  this.sparkles=this.physics.add.staticGroup();
-  const positions=[250,400,650,850,1050,1280,1570,1880,2220,2550,2820];
-  positions.forEach((x,i)=>{let y=[350,350,280,365,360,295,235,335,265,355,285][i];let s=this.add.circle(x,y,11,0x6be0c2).setStrokeStyle(3,0xeaffd7);this.physics.add.existing(s,true);s.kind='spark';this.sparkles.add(s);this.tweens.add({targets:s,scale:.65,yoyo:true,repeat:-1,duration:500,ease:'Sine.inOut'})});
-  this.physics.add.overlap(this.player,this.sparkles,(p,s)=>{if(!s.active)return;s.destroy();this.score++;this.xp+=10;document.getElementById('score').innerHTML=`⚡ ${this.score} / 8 &nbsp; · &nbsp; ⭐ ${this.xp} XP`;this.toast('Neurónová iskra! +10 XP');if(this.score>=8)this.toast('Výborne! Sieť sa začína prebúdzať.');});
+  this.platforms=this.physics.add.staticGroup();const ground=this.add.rectangle(1600,520,3200,70,0x243b4c);this.physics.add.existing(ground,true);this.platforms.add(ground);
+  [[340,405,190],[650,335,170],[940,420,190],[1210,350,180],[1510,290,180],[1830,390,210],[2160,320,180],[2490,410,210],[2790,340,170]].forEach(p=>this.makePlatform(...p,22));
+  this.player=this.physics.add.sprite(90,420,'hero');this.player.setDepth(4).setCollideWorldBounds(true).setBounce(.05);this.player.body.setSize(34,48).setOffset(7,8);this.physics.add.collider(this.player,this.platforms);
+  this.cursors=this.input.keyboard.createCursorKeys();this.keys=this.input.keyboard.addKeys('A,D,E,SPACE');this.cameras.main.setBounds(0,0,3200,H);this.cameras.main.startFollow(this.player,true,.08,.08);
+  this.sparkles=this.physics.add.staticGroup();const positions=[250,400,650,850,1050,1280,1570,1880,2220,2550,2820];
+  positions.forEach((x,i)=>{const s=this.add.circle(x,[350,350,280,365,360,295,235,335,265,355,285][i],11,0x6be0c2).setStrokeStyle(3,0xeaffd7);this.physics.add.existing(s,true);this.sparkles.add(s);this.tweens.add({targets:s,scale:.65,yoyo:true,repeat:-1,duration:500})});
+  this.physics.add.overlap(this.player,this.sparkles,(p,s)=>{if(!s.active)return;s.destroy();this.score++;this.xp+=10;this.updateHud();this.toast('Neurónová iskra! +10 XP');});
   this.makeNPC(520,455,'SYNAPSA');this.makeNPC(1980,455,'AXOŇ');
+  this.keyItem=this.add.text(2350,355,'🗝️',{fontSize:'34px'}).setOrigin(.5);this.physics.add.existing(this.keyItem,true);this.physics.add.overlap(this.player,this.keyItem,()=>{if(this.keyItem.active){this.keyItem.destroy();this.keyCount=1;this.xp+=25;this.updateHud();this.toast('Našiel si kľúč! +25 XP. Konečne niečo, čo sa nestratilo v pamäti.');}});
+  this.hazards=this.physics.add.staticGroup();[[790,495,95,24],[1390,495,105,24],[2050,495,100,24],[2650,495,100,24]].forEach(a=>this.makeHazard(...a));
+  this.enemy=this.physics.add.sprite(1690,460,'enemy');this.enemy.setDepth(3).setCollideWorldBounds(true).setBounce(1,0);this.enemy.body.setSize(34,30);this.enemy.setVelocityX(85);this.physics.add.collider(this.enemy,this.platforms);this.physics.add.overlap(this.player,this.enemy,()=>this.hitEnemy());
   this.add.text(35,90,'VÍTA ŤA NEURÓNOVÉ ÚDOLIE',{fontSize:'22px',fontStyle:'bold',color:'#f4d58b'}).setScrollFactor(0).setDepth(10);
-  this.add.text(35,122,'Nájdi iskry a zisti, prečo sa signál stráca.',{fontSize:'15px',color:'#e4f2ee'}).setScrollFactor(0).setDepth(10);
-  this.add.text(2960,445,'BRÁNA SIETE',{fontSize:'18px',color:'#f4d58b'}).setOrigin(1).setDepth(3);
-  this.input.keyboard.on('keydown-E',()=>this.interact());
-  this.input.keyboard.on('keydown-ENTER',()=>this.interact());
-  this.add.rectangle(3040,470,18,95,0xf4c96b).setDepth(2);
-  this.toast('MOZGOŇ: Tak. Kde som to skončil? Aha, pri záchrane mozgu.');
+  this.add.text(35,122,'Nájdi iskry, kľúč a obnov spojenie v sieti.',{fontSize:'15px',color:'#e4f2ee'}).setScrollFactor(0).setDepth(10);
+  this.gate=this.add.container(3040,465);const gateBody=this.add.rectangle(0,0,34,110,0xf4c96b).setStrokeStyle(3,0xffe7a5);const gateText=this.add.text(0,-72,'BRÁNA SIETE',{fontSize:'17px',color:'#f4d58b'}).setOrigin(.5);this.gate.add([gateBody,gateText]);
+  this.input.keyboard.on('keydown-E',()=>this.interact());this.input.keyboard.on('keydown-ENTER',()=>this.interact());
+  this.toast('MOZGOŇ: Zachrániť mozog? Jasné. Dúfam, že aspoň platí nadčasy.');
  }
- makePlatform(x,y,w,h){let r=this.add.rectangle(x,y,w,h,0x4d8c83).setStrokeStyle(2,0x9be5c8);this.physics.add.existing(r,true);this.platforms.add(r);this.add.rectangle(x,y-8,w,5,0xc0e9a7)}
- makeNPC(x,y,name){let n=this.add.container(x,y);let body=this.add.ellipse(0,0,34,42,0xe3a85e).setStrokeStyle(2,0x503b42);let eye1=this.add.circle(-7,-5,3,0x17243c),eye2=this.add.circle(7,-5,3,0x17243c);let label=this.add.text(0,-38,name,{fontSize:'12px',fontStyle:'bold',color:'#fff2c7',backgroundColor:'#17243c',padding:{x:5,y:3}}).setOrigin(.5);n.add([body,eye1,eye2,label]);n.setSize(40,55);this.physics.add.existing(n,true);n.npcName=name;this.npcs??=[];this.npcs.push(n)}
- interact(){if(this.dialogOpen){this.hideDialog();return}let npc=this.npcs?.find(n=>Math.abs(n.x-this.player.x)<95);if(npc){if(npc.npcName==='SYNAPSA')this.showDialog('SYNAPSA','Ja som synapsia – miesto, kde si neuróny odovzdávajú správu. Signál ku mne dorazí a ja pomôžem odovzdať informáciu ďalej. Skús pozbierať iskry, nech sa sieť znovu rozsvieti!');else this.showDialog('AXOŇ','Som axón. Vediem nervový impulz preč od tela neurónu. Predstav si ma ako kábel, len oveľa živší a poriadne vyberavý na izoláciu.');}else this.showDialog('MOZGOŇ','Nikto? Fajn, budem sa rozprávať s vlastnými myšlienkami. To mi ide najlepšie.');}
+ makePlatform(x,y,w,h){const r=this.add.rectangle(x,y,w,h,0x4d8c83).setStrokeStyle(2,0x9be5c8);this.physics.add.existing(r,true);this.platforms.add(r);this.add.rectangle(x,y-8,w,5,0xc0e9a7)}
+ makeHazard(x,y,w,h){const z=this.add.rectangle(x,y,w,h,0xe45b67).setStrokeStyle(2,0xffb0a7);this.physics.add.existing(z,true);this.hazards.add(z);this.add.text(x,y-18,'▲',{fontSize:'16px',color:'#ff9b9b'}).setOrigin(.5)}
+ makeNPC(x,y,name){const n=this.add.container(x,y);const body=this.add.ellipse(0,0,34,42,0xe3a85e).setStrokeStyle(2,0x503b42);n.add([body,this.add.circle(-7,-5,3,0x17243c),this.add.circle(7,-5,3,0x17243c),this.add.text(0,-38,name,{fontSize:'12px',fontStyle:'bold',color:'#fff2c7',backgroundColor:'#17243c',padding:{x:5,y:3}}).setOrigin(.5)]);n.setSize(40,55);this.physics.add.existing(n,true);n.npcName=name;this.npcs??=[];this.npcs.push(n)}
+ updateHud(){document.getElementById('score').textContent='⚡ '+this.score+' / 8 · ⭐ '+this.xp+' XP · 🗝️ '+this.keyCount+'/1'}
+ toast(msg){const h=document.getElementById('hint');h.textContent=msg;h.style.borderColor='#6be0c2';clearTimeout(this.toastTimer);this.toastTimer=setTimeout(()=>{h.textContent='A/D alebo ←/→ pohyb · MEDZERNÍK skok · E rozhovor';h.style.borderColor='#f4c96b'},3000)}
  showDialog(who,msg){this.dialogOpen=true;document.getElementById('speaker').textContent=who;document.getElementById('words').textContent=msg;document.getElementById('dialog').style.display='block';this.player.setVelocityX(0)}
  hideDialog(){this.dialogOpen=false;document.getElementById('dialog').style.display='none'}
- toast(msg){const h=document.getElementById('hint');h.textContent=msg;h.style.borderColor='#6be0c2';clearTimeout(this.toastTimer);this.toastTimer=setTimeout(()=>{h.textContent='A/D alebo ←/→ pohyb · MEDZERNÍK skok · E rozhovor';h.style.borderColor='#f4c96b'},2500)}
- update(){
-  if(!this.player)return;
-  if(this.dialogOpen){this.player.setVelocityX(0);return}
-  const left=this.cursors.left.isDown||this.keys.A.isDown||touch.left,right=this.cursors.right.isDown||this.keys.D.isDown||touch.right;
-  if(left){this.player.setVelocityX(-230);this.player.setFlipX(true)}else if(right){this.player.setVelocityX(230);this.player.setFlipX(false)}else this.player.setVelocityX(0);
-  const jump=this.cursors.up.isDown||this.keys.SPACE.isDown||touch.jump;
-  if(jump&&this.player.body.blocked.down){this.player.setVelocityY(-470);touch.jump=false}
-  if(this.player.x>3000&&this.score>=8){this.showDialog('MOZGOŇ – ÚLOHA SPLNENÁ','Neurónová sieť opäť žiari! Zistil si, že neurón prijíma signály, spracuje ich a posiela ďalej. + bonus za odvahu a zvedavosť. Toto je len začiatok.');this.player.x=2990}
+ interact(){if(this.dialogOpen){this.hideDialog();return}if(this.quizOpen)return;const npc=this.npcs.find(n=>Math.abs(n.x-this.player.x)<100);if(npc){if(npc.npcName==='SYNAPSA')this.showDialog('SYNAPSIA','Ja som synapsia – miesto, kde si neuróny odovzdávajú správy. Signál ku mne dorazí a informácia pokračuje ďalej. Zbieraj iskry, ale pozor na červené pasce!');else this.showDialog('AXOŇ','Som axón. Vediem nervový impulz preč od tela neurónu. V podstate biologický kábel. Na rozdiel od tvojich slúchadiel sa nezamotávam.');return}if(this.player.x>2890){this.tryGate();return}this.showDialog('MOZGOŇ','Nikto? Fajn, budem sa rozprávať s vlastnými myšlienkami. Tie mi aj tak skáču do reči.')}
+ hitEnemy(){if(this.player.body.blocked.down&&this.player.y<this.enemy.y-18){this.enemy.disableBody(true,true);this.xp+=30;this.updateHud();this.toast('Impulzák porazený! +30 XP. Šup, späť do elektrickej zásuvky!');return}this.player.setVelocityY(-300);this.player.setX(Math.max(80,this.player.x-110));this.xp=Math.max(0,this.xp-5);this.updateHud();this.toast('Au! Impulzák ťa zasiahol. -5 XP. Skús ho preskočiť!')}
+ tryGate(){if(this.keyCount<1){this.showDialog('ZAMKNUTÁ BRÁNA','Brána je zamknutá. Kľúč niekde čaká. MOZGOŇ: „Samozrejme. Ani mozog sa neotvorí bez správneho kľúča.“');return}if(this.score<8){this.showDialog('BRÁNA SIETE','Chýba ti ešte pár neurónových iskier. Potrebuješ aspoň 8. Mozog sa sám nenabije, bohužiaľ.');return}if(!this.quizPassed){this.openQuiz();return}this.finishLevel()}
+ openQuiz(){this.quizOpen=true;this.player.setVelocityX(0);document.getElementById('quiz').style.display='block';document.getElementById('question').textContent='Ktorou časťou neurónu putuje nervový impulz od tela neurónu smerom k ďalšej bunke?';document.getElementById('feedback').textContent='';document.getElementById('quizClose').style.display='none';const box=document.getElementById('answers');box.innerHTML='';[['a','Dendritmi'],['b','Axónom'],['c','Bunkovým jadrom']].forEach(([v,t])=>{const b=document.createElement('button');b.className='answer';b.textContent=t;b.onclick=()=>this.answerQuiz(v);box.appendChild(b)})}
+ answerQuiz(v){const f=document.getElementById('feedback');if(v==='b'){this.quizPassed=true;this.xp+=40;this.updateHud();f.textContent='Správne! Axón vedie impulz od tela neurónu ďalej. +40 XP. MOZGOŇ: „Vidíš? A vraj som tu len na okrasu!“';document.getElementById('answers').innerHTML='';document.getElementById('quizClose').style.display='inline-block';document.getElementById('quizClose').textContent='Otvoriť bránu'}else{f.textContent='Ešte nie. Dendrity signály prijímajú, axón ich vedie od tela neurónu. Skús to znovu!'}}
+ closeQuiz(){document.getElementById('quiz').style.display='none';this.quizOpen=false;if(this.quizPassed)this.finishLevel()}
+ finishLevel(){if(this.finished)return;this.finished=true;this.showDialog('MOZGOŇ – ÚLOHA SPLNENÁ','Neurónová sieť opäť žiari! Našiel si kľúč, prekonal pasce, porazil Impulzáka a zvládol otázku. Zistil si, že neurón prijíma signály, spracuje ich a posiela ďalej. Toto je len začiatok!');this.player.setX(2990)}
+ update(){if(!this.player||this.dialogOpen||this.quizOpen||this.finished){if(this.player)this.player.setVelocityX(0);return}
+ const left=this.cursors.left.isDown||this.keys.A.isDown||touch.left,right=this.cursors.right.isDown||this.keys.D.isDown||touch.right;
+ if(left){this.player.setVelocityX(-230);this.player.setFlipX(true)}else if(right){this.player.setVelocityX(230);this.player.setFlipX(false)}else this.player.setVelocityX(0);
+ const jump=this.cursors.up.isDown||this.keys.SPACE.isDown||touch.jump;if(jump&&this.player.body.blocked.down){this.player.setVelocityY(-470);touch.jump=false}
+ this.physics.overlap(this.player,this.hazards,()=>{this.player.setPosition(Math.max(80,this.player.x-120),420);this.player.setVelocity(0,-260);this.xp=Math.max(0,this.xp-5);this.updateHud();this.toast('Pasca! -5 XP. Červené trojuholníky nie sú dekorácia, génius.');});
  }
 }
 const touch={left:false,right:false,jump:false};
@@ -81,9 +83,9 @@ function bindHold(id,key){const el=document.getElementById(id);el.addEventListen
 bindHold('left','left');bindHold('right','right');bindHold('jump','jump');
 document.getElementById('talk').addEventListener('pointerdown',e=>{e.preventDefault();gameScene?.interact()});
 document.getElementById('close').onclick=()=>gameScene?.hideDialog();
-const config={type:Phaser.AUTO,parent:'game',width:W,height:H,backgroundColor:'#10172b',physics:{default:'arcade',arcade:{gravity:{y:900},debug:false}},scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:{preload(){},create(){this.scene.add('adventure',new Adventure(),true)}}};
-// Custom procedural hero texture
-const boot=new Phaser.Game({...config,scene:[class extends Phaser.Scene{constructor(){super('boot')}create(){let g=this.make.graphics({x:0,y:0,add:false});g.fillStyle(0x6be0c2);g.fillRoundedRect(7,22,34,33,12);g.fillStyle(0x83a6ff);g.fillEllipse(24,18,43,38);g.fillStyle(0xf4c96b);g.fillEllipse(24,13,35,27);g.fillStyle(0x17243c);g.fillCircle(16,19,3);g.fillCircle(31,19,3);g.lineStyle(2,0x17243c);g.beginPath();g.arc(24,25,7,.2,Math.PI-.2);g.strokePath();g.fillStyle(0x6be0c2);g.fillCircle(8,38,7);g.fillCircle(40,38,7);g.generateTexture('hero',48,58);g.destroy();this.scene.add('adventure',Adventure,true)}}]});
+document.getElementById('quizClose').onclick=()=>gameScene?.closeQuiz();
 document.getElementById('close').addEventListener('pointerdown',e=>e.stopPropagation());
+const config={type:Phaser.AUTO,parent:'game',width:W,height:H,backgroundColor:'#10172b',physics:{default:'arcade',arcade:{gravity:{y:900},debug:false}},scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH}};
+const boot=new Phaser.Game({...config,scene:[class extends Phaser.Scene{constructor(){super('boot')}create(){let g=this.make.graphics({x:0,y:0,add:false});g.fillStyle(0x6be0c2);g.fillRoundedRect(7,22,34,33,12);g.fillStyle(0x83a6ff);g.fillEllipse(24,18,43,38);g.fillStyle(0xf4c96b);g.fillEllipse(24,13,35,27);g.fillStyle(0x17243c);g.fillCircle(16,19,3);g.fillCircle(31,19,3);g.lineStyle(2,0x17243c);g.beginPath();g.arc(24,25,7,.2,Math.PI-.2);g.strokePath();g.fillStyle(0x6be0c2);g.fillCircle(8,38,7);g.fillCircle(40,38,7);g.generateTexture('hero',48,58);g.clear();g.fillStyle(0xff6378);g.fillCircle(16,16,15);g.fillStyle(0x401c39);g.fillCircle(11,12,3);g.fillCircle(21,12,3);g.generateTexture('enemy',32,32);g.destroy();this.scene.add('adventure',Adventure,true)}}]});
 </script>
 </body></html>
