@@ -37,10 +37,25 @@ class Adventure extends Phaser.Scene{
  constructor(){super('adventure');this.score=0;this.xp=0;this.keyCount=0;this.dialogOpen=false;this.quizOpen=false;this.quizPassed=false;this.finished=false}
  create(){
   gameScene=this;this.physics.world.setBounds(0,0,3200,H);this.physics.world.gravity.y=900;
-  const bg=this.add.graphics();bg.fillGradientStyle(14,28,54,255,30,62,85,255);bg.fillRect(0,0,3200,H);
-  for(let i=0;i<38;i++){this.add.circle(i*91+Phaser.Math.Between(-15,35),Phaser.Math.Between(55,280),Phaser.Math.Between(2,5),0x8be8d2,.22)}
-  const hills=this.add.graphics();hills.fillStyle(0x203e58,1);hills.fillEllipse(450,440,900,240);hills.fillEllipse(1300,430,1100,260);hills.fillEllipse(2400,445,1200,250);
-  this.platforms=this.physics.add.staticGroup();const ground=this.add.rectangle(1600,520,3200,70,0x243b4c);this.physics.add.existing(ground,true);this.platforms.add(ground);
+  // Hlboké indigové nebo a vrstvy živej neurónovej krajiny
+  const bg=this.add.graphics();bg.fillGradientStyle(9,18,43,255,25,66,79,255);bg.fillRect(0,0,3200,H);
+  const stars=this.add.graphics();stars.setDepth(0);
+  for(let i=0;i<150;i++){const x=(i*173)%3200,y=28+(i*71)%300,r=1+(i%3);stars.fillStyle(i%4===0?0xffdc91:0xa7f4e3,.35+(i%4)*.12);stars.fillCircle(x,y,r)}
+  // Vzdialená krajina s jemným parallax efektom
+  const far=this.add.graphics().setDepth(0).setScrollFactor(.28,1);
+  far.fillStyle(0x263e68,1);for(let i=0;i<10;i++){far.fillEllipse(i*390+120,405+(i%3)*17,520,190+(i%2)*35)}
+  const hills=this.add.graphics().setDepth(1);hills.fillStyle(0x183e58,1);
+  for(let i=0;i<9;i++)hills.fillEllipse(i*410+100,452+(i%3)*12,610,210);
+  // Obrovské svietiace neurónové stromy – dendrity a axóny v krajine
+  const flora=this.add.graphics().setDepth(1);
+  for(let i=0;i<18;i++){const x=120+i*178,y=405-(i%4)*18;flora.lineStyle(5,0x3f9f91,.65);flora.beginPath();flora.moveTo(x,y+35);flora.lineTo(x,y-35);flora.lineTo(x-25,y-65);flora.moveTo(x,y-35);flora.lineTo(x+28,y-72);flora.strokePath();flora.fillStyle(0x76e7c5,.72);flora.fillCircle(x,y-38,7);flora.fillCircle(x-25,y-65,5);flora.fillCircle(x+28,y-72,5);flora.fillStyle(0xf4c96b,.8);flora.fillCircle(x,y-38,2)}
+  // Jemné pulzujúce spojenia medzi neurónmi
+  const links=this.add.graphics().setDepth(1);links.lineStyle(2,0x6be0c2,.24);
+  for(let i=0;i<17;i++){const x=80+i*185;links.beginPath();links.moveTo(x,245+(i%3)*22);links.lineTo(x+92,190+(i%4)*18);links.lineTo(x+175,235+(i%2)*28);links.strokePath();links.fillStyle(0x9fffe0,.45);links.fillCircle(x+92,190+(i%4)*18,4)}
+  for(let i=0;i<42;i++){const x=70+i*75,y=478+(i%3)*7;this.add.ellipse(x,y,24,7,0x6be0c2,.13).setDepth(2)}
+  this.platforms=this.physics.add.staticGroup();
+  const ground=this.add.rectangle(1600,520,3200,70,0x1d3948).setStrokeStyle(3,0x5ab6a0);this.physics.add.existing(ground,true);this.platforms.add(ground);
+  const turf=this.add.graphics().setDepth(2);turf.fillStyle(0x70c69a,1);turf.fillRoundedRect(0,482,3200,10,5);turf.lineStyle(2,0xb5f2bd,.8);for(let x=15;x<3200;x+=38){turf.beginPath();turf.moveTo(x,482);turf.lineTo(x-4,475-(x%3)*2);turf.moveTo(x,482);turf.lineTo(x+5,474-(x%4));turf.strokePath()}
   [[340,405,190],[650,335,170],[940,420,190],[1210,350,180],[1510,290,180],[1830,390,210],[2160,320,180],[2490,410,210],[2790,340,170]].forEach(p=>this.makePlatform(...p,22));
   this.player=this.physics.add.sprite(90,420,'hero');this.player.setDepth(4).setCollideWorldBounds(true).setBounce(.05);this.player.body.setSize(34,48).setOffset(7,8);this.physics.add.collider(this.player,this.platforms);
   this.cursors=this.input.keyboard.createCursorKeys();this.keys=this.input.keyboard.addKeys('A,D,E,SPACE');this.cameras.main.setBounds(0,0,3200,H);this.cameras.main.startFollow(this.player,true,.08,.08);
@@ -57,9 +72,9 @@ class Adventure extends Phaser.Scene{
   this.input.keyboard.on('keydown-E',()=>this.interact());this.input.keyboard.on('keydown-ENTER',()=>this.interact());
   this.toast('MOZGOŇ: Zachrániť mozog? Jasné. Dúfam, že aspoň platí nadčasy.');
  }
- makePlatform(x,y,w,h){const r=this.add.rectangle(x,y,w,h,0x4d8c83).setStrokeStyle(2,0x9be5c8);this.physics.add.existing(r,true);this.platforms.add(r);this.add.rectangle(x,y-8,w,5,0xc0e9a7)}
- makeHazard(x,y,w,h){const z=this.add.rectangle(x,y,w,h,0xe45b67).setStrokeStyle(2,0xffb0a7);this.physics.add.existing(z,true);this.hazards.add(z);this.add.text(x,y-18,'▲',{fontSize:'16px',color:'#ff9b9b'}).setOrigin(.5)}
- makeNPC(x,y,name){const n=this.add.container(x,y);const body=this.add.ellipse(0,0,34,42,0xe3a85e).setStrokeStyle(2,0x503b42);n.add([body,this.add.circle(-7,-5,3,0x17243c),this.add.circle(7,-5,3,0x17243c),this.add.text(0,-38,name,{fontSize:'12px',fontStyle:'bold',color:'#fff2c7',backgroundColor:'#17243c',padding:{x:5,y:3}}).setOrigin(.5)]);n.setSize(40,55);this.physics.add.existing(n,true);n.npcName=name;this.npcs??=[];this.npcs.push(n)}
+ makePlatform(x,y,w,h){const shadow=this.add.rectangle(x+4,y+7,w+5,h+5,0x0b2435,.55);shadow.setDepth(1);const r=this.add.rectangle(x,y,w,h,0x356f78).setStrokeStyle(3,0x9be5c8);this.physics.add.existing(r,true);this.platforms.add(r);const cap=this.add.rectangle(x,y-h/2+3,w-8,7,0x9be0a8).setDepth(2);const glint=this.add.rectangle(x,y-h/2+9,w-22,2,0xe1ffd0,.55).setDepth(2)}
+ makeHazard(x,y,w,h){const z=this.add.rectangle(x,y,w,h,0xb52f5b).setStrokeStyle(2,0xffa0a9);this.physics.add.existing(z,true);this.hazards.add(z);const spikes=this.add.graphics().setDepth(3);spikes.fillStyle(0xff8794,1);for(let i=0;i<Math.floor(w/22);i++){const sx=x-w/2+12+i*22;spikes.fillTriangle(sx-8,y+8,sx,y-17,sx+8,y+8)}this.add.ellipse(x,y+8,w+8,8,0x5a183d,.6).setDepth(2)}
+ makeNPC(x,y,name){const n=this.add.container(x,y);const aura=this.add.circle(0,0,31,0x6be0c2,.12);const body=this.add.ellipse(0,2,39,46,name==='SYNAPSA'?0xe9b56e:0x79c6d2).setStrokeStyle(3,0xffe4a4);const head=this.add.ellipse(0,-14,34,28,name==='SYNAPSA'?0xf5d18c:0xa5e4dc).setStrokeStyle(2,0x31566a);const eyes=this.add.graphics();eyes.fillStyle(0x17243c,1);eyes.fillCircle(-7,-16,3);eyes.fillCircle(7,-16,3);eyes.lineStyle(2,0x70434a);eyes.beginPath();eyes.arc(0,-8,6,.2,Math.PI-.2);eyes.strokePath();const badge=this.add.text(0,-53,name,{fontSize:'12px',fontStyle:'bold',color:'#fff2c7',backgroundColor:'#17243c',padding:{x:7,y:4}}).setOrigin(.5);n.add([aura,body,head,eyes,badge]);n.setSize(44,58);this.physics.add.existing(n,true);n.npcName=name;this.npcs??=[];this.npcs.push(n);this.tweens.add({targets:n,y:y-5,yoyo:true,repeat:-1,duration:950,ease:'Sine.easeInOut'})}
  updateHud(){document.getElementById('score').textContent='⚡ '+this.score+' / 8 · ⭐ '+this.xp+' XP · 🗝️ '+this.keyCount+'/1'}
  toast(msg){const h=document.getElementById('hint');h.textContent=msg;h.style.borderColor='#6be0c2';clearTimeout(this.toastTimer);this.toastTimer=setTimeout(()=>{h.textContent='A/D alebo ←/→ pohyb · MEDZERNÍK skok · E rozhovor';h.style.borderColor='#f4c96b'},3000)}
  showDialog(who,msg){this.dialogOpen=true;document.getElementById('speaker').textContent=who;document.getElementById('words').textContent=msg;document.getElementById('dialog').style.display='block';this.player.setVelocityX(0)}
@@ -86,6 +101,20 @@ document.getElementById('close').onclick=()=>gameScene?.hideDialog();
 document.getElementById('quizClose').onclick=()=>gameScene?.closeQuiz();
 document.getElementById('close').addEventListener('pointerdown',e=>e.stopPropagation());
 const config={type:Phaser.AUTO,parent:'game',width:W,height:H,backgroundColor:'#10172b',physics:{default:'arcade',arcade:{gravity:{y:900},debug:false}},scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH}};
-const boot=new Phaser.Game({...config,scene:[class extends Phaser.Scene{constructor(){super('boot')}create(){let g=this.make.graphics({x:0,y:0,add:false});g.fillStyle(0x6be0c2);g.fillRoundedRect(7,22,34,33,12);g.fillStyle(0x83a6ff);g.fillEllipse(24,18,43,38);g.fillStyle(0xf4c96b);g.fillEllipse(24,13,35,27);g.fillStyle(0x17243c);g.fillCircle(16,19,3);g.fillCircle(31,19,3);g.lineStyle(2,0x17243c);g.beginPath();g.arc(24,25,7,.2,Math.PI-.2);g.strokePath();g.fillStyle(0x6be0c2);g.fillCircle(8,38,7);g.fillCircle(40,38,7);g.generateTexture('hero',48,58);g.clear();g.fillStyle(0xff6378);g.fillCircle(16,16,15);g.fillStyle(0x401c39);g.fillCircle(11,12,3);g.fillCircle(21,12,3);g.generateTexture('enemy',32,32);g.destroy();this.scene.add('adventure',Adventure,true)}}]});
+const boot=new Phaser.Game({...config,scene:[class extends Phaser.Scene{constructor(){super('boot')}create(){
+ let g=this.make.graphics({x:0,y:0,add:false});
+ // MOZGOŇ – veľká mozgová hlava, výrazná tvár a malý dobrodružný oblek
+ g.fillStyle(0x10243b,1);g.fillEllipse(24,49,39,15);
+ g.fillStyle(0x254d68,1);g.fillRoundedRect(8,34,32,22,9);g.lineStyle(2,0x9cebd4,1);g.strokeRoundedRect(8,34,32,22,9);
+ g.fillStyle(0xf4c96b,1);g.fillRoundedRect(18,37,12,13,4);
+ g.fillStyle(0x5dd8bd,1);g.fillCircle(8,41,7);g.fillCircle(40,41,7);
+ g.fillStyle(0x9bb7ff,1);g.fillEllipse(24,20,47,39);g.fillStyle(0xffd18a,1);g.fillEllipse(24,16,41,34);
+ g.lineStyle(2,0xd78b78,1);g.beginPath();g.moveTo(24,2);g.lineTo(24,7);g.moveTo(10,9);g.lineTo(15,13);g.moveTo(38,9);g.lineTo(33,13);g.moveTo(10,22);g.lineTo(15,23);g.moveTo(38,22);g.lineTo(33,23);g.strokePath();
+ g.fillStyle(0x17243c,1);g.fillEllipse(16,19,6,9);g.fillEllipse(32,19,6,9);g.fillStyle(0xffffff,1);g.fillCircle(17,17,2);g.fillCircle(33,17,2);
+ g.lineStyle(2,0x874c57,1);g.beginPath();g.arc(24,25,7,.15,Math.PI-.15);g.strokePath();
+ g.fillStyle(0xf08b7b,.9);g.fillCircle(8,25,4);g.fillCircle(40,25,4);
+ g.generateTexture('hero',48,58);g.clear();
+ // Impulzák – elektrický sliz s očami a výbojmi
+ g.fillStyle(0x6c214c,1);g.fillEllipse(17,29,34,8);g.fillStyle(0xff557b,1);g.fillCircle(16,16,15);g.fillStyle(0xffa2b1,1);g.fillCircle(12,10,5);g.fillStyle(0x401c39,1);g.fillCircle(11,16,3);g.fillCircle(22,16,3);g.lineStyle(2,0x401c39,1);g.beginPath();g.moveTo(12,23);g.lineTo(17,20);g.lineTo(22,23);g.strokePath();g.lineStyle(2,0xffdf70,1);g.beginPath();g.moveTo(2,7);g.lineTo(6,10);g.lineTo(2,13);g.moveTo(29,4);g.lineTo(25,9);g.lineTo(30,12);g.strokePath();g.generateTexture('enemy',34,34);g.destroy();this.scene.add('adventure',Adventure,true)}}]});
 </script>
 </body></html>
