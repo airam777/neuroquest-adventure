@@ -5,7 +5,7 @@
 <title>NeuroQuest – Cesta mysľou</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10172b;color:#f5f0df;font-family:system-ui,Arial}
-#game{width:100%;height:100%;display:flex;align-items:center;justify-content:center}canvas{display:block;max-width:100%;max-height:100%;object-fit:contain}
+#game{position:fixed;inset:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}canvas{display:block;max-width:100%;max-height:100%;object-fit:contain}
 #hud{position:fixed;inset:10px 10px auto;display:flex;justify-content:space-between;gap:7px;pointer-events:none;z-index:5;flex-wrap:wrap}
 .pill{background:#121d34e8;border:1px solid #6be0c2;border-radius:13px;padding:7px 10px;font-size:12px;box-shadow:0 4px 18px #0005}
 #hint{position:fixed;top:58px;left:50%;transform:translateX(-50%);background:#121d34ee;border:1px solid #f4c96b;border-radius:12px;padding:8px 13px;font-size:13px;text-align:center;z-index:5;max-width:92vw}
@@ -19,6 +19,15 @@
 #answers{display:grid;grid-template-columns:1fr;gap:7px;margin:12px 0}
 .answer{background:#263b59!important;color:#fff!important;border:1px solid #6be0c2!important;text-align:left}
 #feedback{font-size:13px;line-height:1.4;min-height:18px;margin:8px 0}
+@media(max-width:700px){
+ #hud{inset:7px 7px auto;gap:5px}
+ .pill{padding:5px 7px;font-size:10px;border-radius:10px}
+ #hint{top:52px;font-size:11px;padding:6px 9px;max-width:96vw}
+ .ctrl{width:48px;height:48px;border-radius:14px;font-size:21px}
+ .pad,.actions{gap:7px}
+ #controls{left:9px;right:9px;bottom:max(10px,calc((100vh - 56.25vw)/2 + 10px))}
+ #dialog,#quiz{bottom:max(70px,calc((100vh - 56.25vw)/2 + 68px));width:94vw;padding:11px 13px}
+}
 @media(min-width:850px){#controls{opacity:.55}.ctrl{width:50px;height:50px}}
 @media(max-height:430px){.ctrl{width:45px;height:45px}#dialog,#quiz{bottom:65px;padding:10px 13px}#hint{top:48px}}
 </style>
@@ -81,7 +90,7 @@ class Adventure extends Phaser.Scene{
   const ground=this.add.rectangle(1600,520,3200,70,0x1d3948).setStrokeStyle(3,0x5ab6a0);this.physics.add.existing(ground,true);this.platforms.add(ground);
   const turf=this.add.graphics().setDepth(2);turf.fillStyle(0x70c69a,1);turf.fillRoundedRect(0,482,3200,10,5);turf.lineStyle(2,0xb5f2bd,.8);for(let x=15;x<3200;x+=38){turf.beginPath();turf.moveTo(x,482);turf.lineTo(x-4,475-(x%3)*2);turf.moveTo(x,482);turf.lineTo(x+5,474-(x%4));turf.strokePath()}
   [[340,405,190],[650,335,170],[940,420,190],[1210,350,180],[1510,290,180],[1830,390,210],[2160,320,180],[2490,410,210],[2790,340,170]].forEach(p=>this.makePlatform(...p,22));
-  this.player=this.physics.add.sprite(this.checkpointX,420,'mozgon-idle');this.player.setDepth(4).setDisplaySize(78,126).setCollideWorldBounds(true).setBounce(.05);this.player.body.setSize(48,92).setOffset(15,26);this.anims.create({key:'mozgon-run',frames:[{key:'mozgon-run-a'},{key:'mozgon-run-b'}],frameRate:8,repeat:-1});this.physics.add.collider(this.player,this.platforms);
+  this.player=this.physics.add.sprite(this.checkpointX,414,'mozgon-idle');this.player.setDepth(7).setDisplaySize(78,126).setCollideWorldBounds(true).setBounce(0);this.player.body.setSize(44,76).setOffset(17,34);this.anims.create({key:'mozgon-run',frames:[{key:'mozgon-run-a'},{key:'mozgon-run-b'}],frameRate:8,repeat:-1});this.physics.add.collider(this.player,this.platforms);
   this.cursors=this.input.keyboard.createCursorKeys();this.keys=this.input.keyboard.addKeys('A,D,E,SPACE');this.cameras.main.setBounds(0,0,3200,H);this.cameras.main.startFollow(this.player,true,.08,.08);
   this.sparkles=this.physics.add.staticGroup();const positions=[250,400,650,850,1050,1280,1570,1880,2220,2550,2820];
   positions.forEach((x,i)=>{const s=this.physics.add.staticImage(x,[350,350,280,365,360,295,235,335,265,355,285][i],'spark').setDisplaySize(28,28).refreshBody();this.sparkles.add(s);s.sparkIndex=i;if(this.collected.includes(i))s.destroy();else this.tweens.add({targets:s,scale:.65,yoyo:true,repeat:-1,duration:500})});
@@ -101,7 +110,7 @@ class Adventure extends Phaser.Scene{
  }
  makePlatform(x,y,w,h){const island=this.add.image(x,y-h/2-2,'platform').setOrigin(.5,.12).setDisplaySize(w+34,Math.max(120,w*.62)).setDepth(2);const r=this.add.rectangle(x,y,w,h,0xffffff,0);this.physics.add.existing(r,true);this.platforms.add(r)}
  makeHazard(x,y,w,h){const z=this.add.rectangle(x,y,w,h,0xffffff,0);this.physics.add.existing(z,true);this.hazards.add(z);this.add.image(x,y-7,'spikes').setDisplaySize(w+18,Math.max(44,h*2.2)).setDepth(3)}
- makeNPC(x,y,name){const key=name==='SYNAPSA'?'synapsia-idle':'axon-idle';const n=this.add.image(x,y-28,key).setDisplaySize(name==='SYNAPSA'?112:72, name==='SYNAPSA'?178:144).setDepth(8);n.npcName=name;const badge=this.add.text(x,y-145,name,{fontSize:'14px',fontStyle:'bold',color:'#ffffff',backgroundColor:'#17243c',padding:{x:8,y:5}}).setOrigin(.5).setDepth(9);const prompt=this.add.text(x,y+58,'E  ROZHOVOR',{fontSize:'10px',fontStyle:'bold',color:'#ffffff',backgroundColor:'#28536a',padding:{x:5,y:3}}).setOrigin(.5).setDepth(9);this.npcs??=[];this.npcs.push(n);this.tweens.add({targets:n,y:y-33,yoyo:true,repeat:-1,duration:950,ease:'Sine.easeInOut'});}
+ makeNPC(x,y,name){const key=name==='SYNAPSA'?'synapsia-idle':'axon-idle';const h=name==='SYNAPSA'?178:144,w=name==='SYNAPSA'?112:72;const groundY=485;const baseY=groundY-h/2;const n=this.add.image(x,baseY,key).setDisplaySize(w,h).setDepth(8);n.npcName=name;this.add.text(x,baseY-h/2-16,name,{fontSize:'14px',fontStyle:'bold',color:'#ffffff',backgroundColor:'#17243c',padding:{x:8,y:5}}).setOrigin(.5).setDepth(9);this.add.text(x,groundY+9,'E  ROZHOVOR',{fontSize:'10px',fontStyle:'bold',color:'#ffffff',backgroundColor:'#28536a',padding:{x:5,y:3}}).setOrigin(.5).setDepth(9);this.npcs??=[];this.npcs.push(n);this.tweens.add({targets:n,y:baseY-5,yoyo:true,repeat:-1,duration:950,ease:'Sine.easeInOut'});}
  updateHud(){document.getElementById('score').textContent='⚡ '+this.score+' / 8 · ⭐ '+this.xp+' XP · 🗝️ '+this.keyCount+'/1';const inv=document.getElementById('inventory');if(inv)inv.textContent='🎒 '+(this.keyCount?'Kľúč':'Bez kľúča')+' · '+(this.chestOpened?'Truhlica otvorená':'Truhlica neotvorená')+' · 🌀 Skok: '+Math.min(this.jumpCount+1,2)+'/2'}
  saveProgress(){try{localStorage.setItem('neuroquest-save',JSON.stringify({xp:this.xp,score:this.score,keyCount:this.keyCount,collected:this.collected,checkpointX:this.checkpointX,chestOpened:this.chestOpened,shieldReady:this.shieldReady,quizPassed:this.quizPassed}))}catch(e){}}
  activateCheckpoint(){if(this.checkpointReached)return;this.checkpointReached=true;this.checkpointX=1500;this.xp+=20;this.updateHud();this.saveProgress();this.toast('Kontrolný bod aktivovaný! +20 XP. Ak padneš, vrátiš sa sem.');this.tweens.add({targets:this.checkpoint,alpha:.35,yoyo:true,repeat:3,duration:180})}
