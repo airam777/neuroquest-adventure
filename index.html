@@ -53,11 +53,35 @@ class Adventure extends Phaser.Scene{
   const links=this.add.graphics().setDepth(1);links.lineStyle(2,0x6be0c2,.24);
   for(let i=0;i<17;i++){const x=80+i*185;links.beginPath();links.moveTo(x,245+(i%3)*22);links.lineTo(x+92,190+(i%4)*18);links.lineTo(x+175,235+(i%2)*28);links.strokePath();links.fillStyle(0x9fffe0,.45);links.fillCircle(x+92,190+(i%4)*18,4)}
   for(let i=0;i<42;i++){const x=70+i*75,y=478+(i%3)*7;this.add.ellipse(x,y,24,7,0x6be0c2,.13).setDepth(2)}
+  // Kryštálové výrastky a energetické žily – dekorácie sveta, mimo herných kolízií
+  const crystalLayer=this.add.container(0,0).setDepth(2);
+  for(let i=0;i<24;i++){
+   const x=95+i*132+(i%3)*19, base=474-(i%4)*5, h=24+(i%5)*9, w=12+(i%3)*5;
+   const glow=this.add.ellipse(x,base-5,w*3,h*1.35, i%2?0x9a6bff:0x42e6d0,.12);
+   const shard=this.add.graphics();
+   shard.fillStyle(i%3===0?0xb58aff:(i%3===1?0x54dfd0:0xff78b5),.82);
+   shard.lineStyle(2,0xe8dcff,.9);
+   shard.beginPath();shard.moveTo(x-w,base);shard.lineTo(x-w*.55,base-h*.72);shard.lineTo(x,base-h);shard.lineTo(x+w*.72,base-h*.58);shard.lineTo(x+w,base);shard.closePath();shard.fillPath();shard.strokePath();
+   shard.lineStyle(2,0xffffff,.55);shard.beginPath();shard.moveTo(x,base-3);shard.lineTo(x,base-h+5);shard.strokePath();
+   crystalLayer.add([glow,shard]);
+  }
+  // Vznášajúce sa svetelné čiastočky, ktoré dodajú svetu pohyb
+  for(let i=0;i<34;i++){
+   const mote=this.add.circle(80+(i*97)%3100,175+(i*53)%265,2+(i%3),i%3===0?0xffd88a:(i%3===1?0x9c83ff:0x75f5df),.7).setDepth(3);
+   this.tweens.add({targets:mote,y:mote.y-18-(i%4)*7,alpha:.18,scale:.55,yoyo:true,repeat:-1,duration:1100+(i%5)*260,delay:i*37,ease:'Sine.easeInOut'});
+  }
+  // Veľké jemné energetické uzly v pozadí
+  for(let i=0;i<11;i++){
+   const x=230+i*285,y=205+(i%4)*48;
+   const halo=this.add.circle(x,y,25+(i%3)*8,0x9a6bff,.055).setDepth(1);
+   const core=this.add.circle(x,y,5,0xb7fff0,.55).setDepth(1);
+   this.tweens.add({targets:[halo,core],alpha:.18,scale:1.35,yoyo:true,repeat:-1,duration:1400+(i%4)*230,delay:i*110});
+  }
   this.platforms=this.physics.add.staticGroup();
   const ground=this.add.rectangle(1600,520,3200,70,0x1d3948).setStrokeStyle(3,0x5ab6a0);this.physics.add.existing(ground,true);this.platforms.add(ground);
   const turf=this.add.graphics().setDepth(2);turf.fillStyle(0x70c69a,1);turf.fillRoundedRect(0,482,3200,10,5);turf.lineStyle(2,0xb5f2bd,.8);for(let x=15;x<3200;x+=38){turf.beginPath();turf.moveTo(x,482);turf.lineTo(x-4,475-(x%3)*2);turf.moveTo(x,482);turf.lineTo(x+5,474-(x%4));turf.strokePath()}
   [[340,405,190],[650,335,170],[940,420,190],[1210,350,180],[1510,290,180],[1830,390,210],[2160,320,180],[2490,410,210],[2790,340,170]].forEach(p=>this.makePlatform(...p,22));
-  this.player=this.physics.add.sprite(this.checkpointX,420,'hero');this.player.setDepth(4).setCollideWorldBounds(true).setBounce(.05);this.player.body.setSize(34,48).setOffset(7,8);this.physics.add.collider(this.player,this.platforms);
+  this.player=this.physics.add.sprite(this.checkpointX,420,'hero');this.player.setDepth(4).setScale(1.12).setCollideWorldBounds(true).setBounce(.05);this.player.body.setSize(34,48).setOffset(7,8);this.physics.add.collider(this.player,this.platforms);
   this.cursors=this.input.keyboard.createCursorKeys();this.keys=this.input.keyboard.addKeys('A,D,E,SPACE');this.cameras.main.setBounds(0,0,3200,H);this.cameras.main.startFollow(this.player,true,.08,.08);
   this.sparkles=this.physics.add.staticGroup();const positions=[250,400,650,850,1050,1280,1570,1880,2220,2550,2820];
   positions.forEach((x,i)=>{const s=this.add.circle(x,[350,350,280,365,360,295,235,335,265,355,285][i],11,0x6be0c2).setStrokeStyle(3,0xeaffd7);this.physics.add.existing(s,true);this.sparkles.add(s);s.sparkIndex=i;if(this.collected.includes(i))s.destroy();else this.tweens.add({targets:s,scale:.65,yoyo:true,repeat:-1,duration:500})});
@@ -75,9 +99,9 @@ class Adventure extends Phaser.Scene{
   this.input.keyboard.on('keydown-E',()=>this.interact());this.input.keyboard.on('keydown-ENTER',()=>this.interact());
   this.updateHud();this.toast('MOZGOŇ: Zachrániť mozog? Jasné. Dúfam, že aspoň platí nadčasy.');
  }
- makePlatform(x,y,w,h){const shadow=this.add.rectangle(x+4,y+7,w+5,h+5,0x0b2435,.55);shadow.setDepth(1);const r=this.add.rectangle(x,y,w,h,0x356f78).setStrokeStyle(3,0x9be5c8);this.physics.add.existing(r,true);this.platforms.add(r);const cap=this.add.rectangle(x,y-h/2+3,w-8,7,0x9be0a8).setDepth(2);const glint=this.add.rectangle(x,y-h/2+9,w-22,2,0xe1ffd0,.55).setDepth(2)}
- makeHazard(x,y,w,h){const z=this.add.rectangle(x,y,w,h,0xb52f5b).setStrokeStyle(2,0xffa0a9);this.physics.add.existing(z,true);this.hazards.add(z);const spikes=this.add.graphics().setDepth(3);spikes.fillStyle(0xff8794,1);for(let i=0;i<Math.floor(w/22);i++){const sx=x-w/2+12+i*22;spikes.fillTriangle(sx-8,y+8,sx,y-17,sx+8,y+8)}this.add.ellipse(x,y+8,w+8,8,0x5a183d,.6).setDepth(2)}
- makeNPC(x,y,name){const n=this.add.container(x,y);const aura=this.add.circle(0,0,36,name==='SYNAPSA'?0xffcf78:0x6be0c2,.22);const body=this.add.ellipse(0,3,44,49,name==='SYNAPSA'?0xe9b56e:0x79c6d2).setStrokeStyle(3,0xffe4a4);const head=this.add.ellipse(0,-17,38,31,name==='SYNAPSA'?0xf5d18c:0xa5e4dc).setStrokeStyle(2,0x31566a);const eyes=this.add.graphics();eyes.fillStyle(0x17243c,1);eyes.fillCircle(-8,-19,3.5);eyes.fillCircle(8,-19,3.5);eyes.lineStyle(2,0x70434a);eyes.beginPath();eyes.arc(0,-10,7,.2,Math.PI-.2);eyes.strokePath();const badge=this.add.text(0,-59,name,{fontSize:'14px',fontStyle:'bold',color:'#fff2c7',backgroundColor:'#17243c',padding:{x:8,y:5}}).setOrigin(.5);const prompt=this.add.text(0,35,'E  ROZHOVOR',{fontSize:'10px',fontStyle:'bold',color:'#ffffff',backgroundColor:'#28536a',padding:{x:5,y:3}}).setOrigin(.5);n.add([aura,body,head,eyes,badge,prompt]);n.setDepth(8);n.npcName=name;this.npcs??=[];this.npcs.push(n);this.tweens.add({targets:n,y:y-5,yoyo:true,repeat:-1,duration:950,ease:'Sine.easeInOut'})}
+ makePlatform(x,y,w,h){const shadow=this.add.rectangle(x+5,y+9,w+8,h+8,0x080f2b,.72);shadow.setDepth(1);const aura=this.add.ellipse(x,y+3,w+24,h+20,0x9a6bff,.10).setDepth(1);const r=this.add.rectangle(x,y,w,h,0x3c477f).setStrokeStyle(3,0x9cefe0);this.physics.add.existing(r,true);this.platforms.add(r);const cap=this.add.rectangle(x,y-h/2+3,w-8,7,0x72f0d1).setDepth(2);const glint=this.add.rectangle(x,y-h/2+9,w-22,2,0xf4d5ff,.72).setDepth(2)}
+ makeHazard(x,y,w,h){const aura=this.add.ellipse(x,y+3,w+28,h+22,0xff3f9c,.18).setDepth(2);const z=this.add.rectangle(x,y,w,h,0x8e286e).setStrokeStyle(2,0xff9edb);this.physics.add.existing(z,true);this.hazards.add(z);const spikes=this.add.graphics().setDepth(3);spikes.fillStyle(0xff83c9,1);for(let i=0;i<Math.floor(w/22);i++){const sx=x-w/2+12+i*22;spikes.fillTriangle(sx-8,y+8,sx,y-17,sx+8,y+8)}this.add.ellipse(x,y+8,w+8,8,0x5a183d,.6).setDepth(2)}
+ makeNPC(x,y,name){const n=this.add.container(x,y);const aura=this.add.circle(0,0,36,name==='SYNAPSA'?0xffcf78:0x6be0c2,.22);const body=this.add.ellipse(0,3,44,49,name==='SYNAPSA'?0xe9b56e:0x79c6d2).setStrokeStyle(3,0xffe4a4);const head=this.add.ellipse(0,-17,38,31,name==='SYNAPSA'?0xf5d18c:0xa5e4dc).setStrokeStyle(2,0x31566a);const eyes=this.add.graphics();eyes.fillStyle(0x17243c,1);eyes.fillCircle(-8,-19,3.5);eyes.fillCircle(8,-19,3.5);eyes.lineStyle(2,0x70434a);eyes.beginPath();eyes.arc(0,-10,7,.2,Math.PI-.2);eyes.strokePath();const badge=this.add.text(0,-59,name,{fontSize:'14px',fontStyle:'bold',color:'#fff2c7',backgroundColor:'#17243c',padding:{x:8,y:5}}).setOrigin(.5);const prompt=this.add.text(0,35,'E  ROZHOVOR',{fontSize:'10px',fontStyle:'bold',color:'#ffffff',backgroundColor:'#28536a',padding:{x:5,y:3}}).setOrigin(.5);n.add([aura,body,head,eyes,badge,prompt]);n.setDepth(8).setScale(1.12);n.npcName=name;this.npcs??=[];this.npcs.push(n);this.tweens.add({targets:n,y:y-5,yoyo:true,repeat:-1,duration:950,ease:'Sine.easeInOut'})}
  updateHud(){document.getElementById('score').textContent='⚡ '+this.score+' / 8 · ⭐ '+this.xp+' XP · 🗝️ '+this.keyCount+'/1';const inv=document.getElementById('inventory');if(inv)inv.textContent='🎒 '+(this.keyCount?'Kľúč':'Bez kľúča')+' · '+(this.chestOpened?'Truhlica otvorená':'Truhlica neotvorená')+' · 🌀 Skok: '+Math.min(this.jumpCount+1,2)+'/2'}
  saveProgress(){try{localStorage.setItem('neuroquest-save',JSON.stringify({xp:this.xp,score:this.score,keyCount:this.keyCount,collected:this.collected,checkpointX:this.checkpointX,chestOpened:this.chestOpened,shieldReady:this.shieldReady,quizPassed:this.quizPassed}))}catch(e){}}
  activateCheckpoint(){if(this.checkpointReached)return;this.checkpointReached=true;this.checkpointX=1500;this.xp+=20;this.updateHud();this.saveProgress();this.toast('Kontrolný bod aktivovaný! +20 XP. Ak padneš, vrátiš sa sem.');this.tweens.add({targets:this.checkpoint,alpha:.35,yoyo:true,repeat:3,duration:180})}
@@ -114,13 +138,13 @@ const boot=new Phaser.Game({...config,scene:[class extends Phaser.Scene{construc
  g.fillStyle(0x254d68,1);g.fillRoundedRect(8,34,32,22,9);g.lineStyle(2,0x9cebd4,1);g.strokeRoundedRect(8,34,32,22,9);
  g.fillStyle(0xf4c96b,1);g.fillRoundedRect(18,37,12,13,4);
  g.fillStyle(0x5dd8bd,1);g.fillCircle(8,41,7);g.fillCircle(40,41,7);
- g.fillStyle(0x9bb7ff,1);g.fillEllipse(24,20,47,39);g.fillStyle(0xffd18a,1);g.fillEllipse(24,16,41,34);
+ g.fillStyle(0x9a6bff,.45);g.fillEllipse(24,20,56,48);g.fillStyle(0x9bb7ff,1);g.fillEllipse(24,20,49,41);g.fillStyle(0xffd18a,1);g.fillEllipse(24,16,43,35);
  g.lineStyle(2,0xd78b78,1);g.beginPath();g.moveTo(24,2);g.lineTo(24,7);g.moveTo(10,9);g.lineTo(15,13);g.moveTo(38,9);g.lineTo(33,13);g.moveTo(10,22);g.lineTo(15,23);g.moveTo(38,22);g.lineTo(33,23);g.strokePath();
  g.fillStyle(0x17243c,1);g.fillEllipse(16,19,6,9);g.fillEllipse(32,19,6,9);g.fillStyle(0xffffff,1);g.fillCircle(17,17,2);g.fillCircle(33,17,2);
  g.lineStyle(2,0x874c57,1);g.beginPath();g.arc(24,25,7,.15,Math.PI-.15);g.strokePath();
  g.fillStyle(0xf08b7b,.9);g.fillCircle(8,25,4);g.fillCircle(40,25,4);
  g.generateTexture('hero',48,58);g.clear();
  // Impulzák – elektrický sliz s očami a výbojmi
- g.fillStyle(0x6c214c,1);g.fillEllipse(17,29,34,8);g.fillStyle(0xff557b,1);g.fillCircle(16,16,15);g.fillStyle(0xffa2b1,1);g.fillCircle(12,10,5);g.fillStyle(0x401c39,1);g.fillCircle(11,16,3);g.fillCircle(22,16,3);g.lineStyle(2,0x401c39,1);g.beginPath();g.moveTo(12,23);g.lineTo(17,20);g.lineTo(22,23);g.strokePath();g.lineStyle(2,0xffdf70,1);g.beginPath();g.moveTo(2,7);g.lineTo(6,10);g.lineTo(2,13);g.moveTo(29,4);g.lineTo(25,9);g.lineTo(30,12);g.strokePath();g.generateTexture('enemy',34,34);g.destroy();this.scene.add('adventure',Adventure,true)}}]});
+ g.fillStyle(0x6c214c,1);g.fillEllipse(17,29,34,8);g.fillStyle(0x9a6bff,.55);g.fillEllipse(17,18,42,37);g.fillStyle(0xff557b,1);g.fillCircle(16,16,15);g.fillStyle(0xffa2b1,1);g.fillCircle(12,10,5);g.fillStyle(0x401c39,1);g.fillCircle(11,16,3);g.fillCircle(22,16,3);g.lineStyle(2,0x401c39,1);g.beginPath();g.moveTo(12,23);g.lineTo(17,20);g.lineTo(22,23);g.strokePath();g.lineStyle(2,0xffdf70,1);g.beginPath();g.moveTo(2,7);g.lineTo(6,10);g.lineTo(2,13);g.moveTo(29,4);g.lineTo(25,9);g.lineTo(30,12);g.strokePath();g.generateTexture('enemy',34,34);g.destroy();this.scene.add('adventure',Adventure,true)}}]});
 </script>
 </body></html>
